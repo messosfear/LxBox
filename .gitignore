@@ -22,6 +22,8 @@ captures/
 # Secrets (`.*` без слэша — паттерны с `/` на конце не накрывают симлинки)
 *.jks
 *.keystore
+# Debug-ключ лежит в репозитории намеренно (не секрет, см. docs/BUILD.md).
+!app/android/debug.keystore
 .env
 .env.*
 .keys

@@ -75,7 +75,8 @@ gitignored artifacts from the main checkout: `app/android/app/libs/` (libbox AAR
 release signing (`app/android/key.properties`, `upload-keystore.jks`),
 `app/android/local.properties`, the Play publisher `.keys/` directory, and the
 vendored contract copy `app/contract/`. Without them, a local release build may
-sign with the debug key (`INSTALL_FAILED_UPDATE_INCOMPATIBLE` on `adb install -r`),
+sign with the committed debug key (`INSTALL_FAILED_UPDATE_INCOMPATIBLE` on
+`adb install -r` over a prod install),
 and corpus contract tests skip silently.
 
 From the repository root:
@@ -265,7 +266,7 @@ The `android` job builds **release** APKs only: universal (fat, all ABIs) plus t
 | Situation | Mark |
 |----------|---------|
 | The **`ANDROID_*`** secrets are set in Actions | ✓ the same key across CI builds, so APKs can be updated in place |
-| No secrets | ○ the release is signed with the runner's temporary key; installing in place usually **fails** without uninstalling first |
+| No secrets | ○ the release is signed with the committed debug key (`app/android/debug.keystore`); it is stable across runners, so such builds install over each other, but it is **not** the production key |
 
 #### Do it all automatically (recommended)
 
@@ -311,6 +312,26 @@ By hand through **`gh`** (if you are not using the script above):
 Before `flutter build apk --release` the workflow recreates temporary `app/android/upload-keystore.jks` and `app/android/key.properties` on the runner from the secrets. A local **`flutter build apk --release`** after bootstrap uses those same files in `app/android/`.
 
 - ⚠ Never commit the keystore or the `key.properties` holding secrets.
+
+### Debug signing (one key across machines)
+
+Debug builds use a **committed** key, `app/android/debug.keystore` (JKS, alias
+`androiddebugkey`, password `android`). It is not a secret: the same credentials
+are the Android convention, and the file is in git on purpose.
+
+| Situation | Mark |
+|-----------|------|
+| A debug APK from any machine or CI | ✓ the same signature everywhere, so `adb install -r` works over a previous debug build |
+| `~/.android/debug.keystore` (AGP default) | ✗ no longer used: it is per-machine, so debug builds from two machines could not replace each other |
+
+```bash
+./scripts/init-android-debug-keystore.sh          # create if missing, otherwise verify
+./scripts/init-android-debug-keystore.sh --check  # verify only (CI runs this)
+FORCE=1 ./scripts/init-android-debug-keystore.sh  # recreate — changes the signature
+```
+
+- ⚠ Recreating the key changes the debug signature: an already installed debug build has to be uninstalled first.
+- ⚠ The debug key never signs a release while `app/android/key.properties` exists. A release built without the `ANDROID_*` secrets falls back to it — the CI log says so, see [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
 
 ## Versions
 

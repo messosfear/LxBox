@@ -71,6 +71,15 @@ fi
 # §104 — ядро sing-box-lx: качаем пиненую версию AAR если ещё нет (идемпотентно).
 ./scripts/fetch-libbox.sh
 
+# Подпись: с релизным keystore — релизным ключом, без него — общим debug-ключом
+# из репозитория (app/android/debug.keystore). Второй стабилен между машинами,
+# поэтому такие APK ставятся друг поверх друга, но релиз им не подписывают.
+if [ -f app/android/key.properties ]; then
+  echo "build-local: signing with app/android/key.properties"
+else
+  echo "build-local: no app/android/key.properties — signing with the committed debug key (app/android/debug.keystore)"
+fi
+
 cd app
 # §379: без `--split-per-abi` конфликта splits.abi ↔ ndk.abiFilters больше нет,
 # поэтому сужаем native libs из AAR через LXBOX_ABI_FILTER (иначе gradle тянет

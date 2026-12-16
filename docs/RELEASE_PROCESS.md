@@ -132,7 +132,7 @@ After every release, `main` is merged back into `develop` (§2.6); otherwise the
    ```
    This catches a debug signature, a broken build and an incompatible `versionCode` **before** the tag reaches origin.
 
-   ⚠️ **If you build from a worktree** (`.claude/worktrees/*`): `app/android/key.properties` and `upload-keystore.jks` are **absent** there. Symlink them from the main checkout before the first release build — otherwise the APK gets a debug signature and will not install over prod.
+   ⚠️ **If you build from a worktree** (`.claude/worktrees/*`): `app/android/key.properties` and `upload-keystore.jks` are **absent** there. Symlink them from the main checkout before the first release build — otherwise the APK gets the committed debug signature and will not install over prod.
 
    ⚠️ **The core for the smoke test:** `app/android/app/libs/libbox.aar` is in `.gitignore` and is missing in a fresh clone or worktree; `build-local-apk.sh` downloads the version from the pin `app/android/libbox.version` on its own (`scripts/fetch-libbox.sh`, idempotently) — see [BUILD.md](BUILD.md). CI uses the same pin, so the smoke test and the release are guaranteed to run the same core version; a smoke test on a version other than the pin (a manual override of the fetch script) does not count.
 
@@ -434,10 +434,14 @@ That means `ANDROID_KEYSTORE_BASE64` / `..._PASSWORD` / `..._ALIAS` are not set 
 the GitHub secrets. The log of the `Android release keystore (optional)` step will
 say:
 ```
-No ANDROID_KEYSTORE_BASE64 secret; release APK will use debug signing.
+No ANDROID_KEYSTORE_BASE64 secret; release APK will be signed with the committed debug key.
 ```
-This must **not** be ignored — users with a prod install will not be able to
-update. Fill in the secrets and re-issue (see “The tag already exists” below).
+The APK is then signed with `app/android/debug.keystore` (see
+[BUILD.md](BUILD.md#debug-signing-one-key-across-machines)). That signature is
+stable across runners, so such builds install over each other, but it is not the
+production key. This must **not** be ignored — users with a prod install will not
+be able to update. Fill in the secrets and re-issue (see “The tag already exists”
+below).
 
 ### The release APK was built on the stock core (AWG/XHTTP are rejected)
 

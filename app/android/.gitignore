@@ -12,6 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+# Общий debug-ключ — часть репозитория (не секрет, см. docs/BUILD.md).
+!debug.keystore
 
 # Kotlin 2.x build daemon artifacts
 .kotlin/

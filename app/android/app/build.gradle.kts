@@ -20,6 +20,16 @@ fun hasReleaseKeystore(): Boolean =
     keystorePropertiesFile.exists() &&
         !keystoreProperties.getProperty("storeFile").isNullOrBlank()
 
+// Debug-подпись — общий ключ из репозитория, а не ~/.android/debug.keystore:
+// у каждой машины и каждого CI-раннера он свой, поэтому debug-APK с разных
+// сборок не ставились друг поверх друга (INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+// Ключ публичный по назначению (alias/пароль — стандартные для debug) и годится
+// только для debug-сборок и release-сборок без релизного keystore.
+// Пересоздать: scripts/init-android-debug-keystore.sh.
+val debugKeystoreFile = rootProject.file("debug.keystore")
+val debugKeyAlias = "androiddebugkey"
+val debugKeyPassword = "android"
+
 android {
     namespace = "com.leadaxe.lxbox"
     // §721 — androidx.appfunctions требует compileSdk ≥ 37 (у Flutter 36).
@@ -130,9 +140,22 @@ android {
                 storeFile = rootProject.file(keystoreProperties.getProperty("storeFile")!!)
             }
         }
+        // AGP заводит «debug» сам и смотрит в ~/.android/debug.keystore —
+        // переводим его на общий ключ из репозитория.
+        if (debugKeystoreFile.exists()) {
+            val debugSigning = findByName("debug") ?: create("debug")
+            debugSigning.storeFile = debugKeystoreFile
+            debugSigning.storePassword = debugKeyPassword
+            debugSigning.keyAlias = debugKeyAlias
+            debugSigning.keyPassword = debugKeyPassword
+            debugSigning.storeType = "JKS"
+        }
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             signingConfig =
                 if (hasReleaseKeystore()) {

@@ -367,6 +367,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Debug keystore (committed)
+        # Общий debug-ключ из репозитория: release-сборка без ANDROID_* секретов
+        # подписывается им, а не временным ключом раннера — иначе APK не
+        # ставится поверх предыдущего (INSTALL_FAILED_UPDATE_INCOMPATIBLE).
+        working-directory: .
+        run: ./scripts/init-android-debug-keystore.sh --check
+
       - name: Android SDK Platform 37
         # §721 — compileSdk 37 (androidx.appfunctions). AGP 9.1 сам докачивает
         # платформу, но в том же прогоне её не находит («Failed to find target
@@ -444,7 +451,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
-            echo "No ANDROID_KEYSTORE_BASE64 secret; release APK will use debug signing."
+            echo "No ANDROID_KEYSTORE_BASE64 secret; release APK will be signed with the committed debug key."
             exit 0
           fi
           : "${ANDROID_KEYSTORE_PASSWORD:?Set ANDROID_KEYSTORE_PASSWORD when BASE64 is set}"

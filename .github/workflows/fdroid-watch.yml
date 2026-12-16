@@ -7,9 +7,6 @@
 name: F-Droid watch
 
 on:
-  schedule:
-    # бот F-Droid ~05:00 UTC, сборка до трёх часов
-    - cron: "30 9 * * *"
   workflow_dispatch:
 
 permissions:
